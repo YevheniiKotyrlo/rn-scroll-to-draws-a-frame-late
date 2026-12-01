@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import { assessFrames, BLOCK_COLOURS, classifyColour, CONTROL_BOX, SCROLL_BOXES } from './verdict.mjs';
 
 const STEP_COUNT = 4;
-const FRAME_MS = 1000 / 60;
 
 // A recording with one frame per change: before step 1, then per step the frame the translated box moves in, and the
 // frames after it until every box shows the step. lagFor(box, step) is how many frames after the translated box a
@@ -26,19 +25,18 @@ function record(lagFor, steps = STEP_COUNT) {
             frames.push(frame);
         }
     }
-    return { frames, times: frames.map((_, index) => index * FRAME_MS) };
+    return frames;
 }
 
 function assess(lagFor, steps) {
-    const { frames, times } = record(lagFor, steps);
-    return assessFrames(frames, STEP_COUNT, times);
+    return assessFrames(record(lagFor, steps), STEP_COUNT);
 }
 
 test('every ScrollView a frame late: exit 1', () => {
     const result = assess(() => 1);
     assert.equal(result.exitCode, 1);
     assert.match(result.summary, /in 12 of 12 cases/);
-    assert.match(result.lines[0], /"scrollTo, indicator hidden" \+1 frame \(16\.7 ms\)/);
+    assert.match(result.lines[0], /"scrollTo, indicator hidden" \+1 frame,/);
 });
 
 test('fixed, every ScrollView in the translated box frame: exit 0', () => {
@@ -78,21 +76,20 @@ test('the recording ends before the last step: exit 2', () => {
 });
 
 test('a ScrollView that never moves: exit 2', () => {
-    const { frames, times } = record(() => 0);
+    const frames = record(() => 0);
     for (const frame of frames) {
         frame['scrollTo, indicator shown'] = 0;
     }
-    const result = assessFrames(frames, STEP_COUNT, times);
+    const result = assessFrames(frames, STEP_COUNT);
     assert.equal(result.exitCode, 2);
     assert.match(result.summary, /never shows "scrollTo, indicator shown" at step 1's block/);
 });
 
 test('frames with no block colour are passed over', () => {
-    const { frames, times } = record(() => 1);
+    const frames = record(() => 1);
     const noBlock = Object.fromEntries([CONTROL_BOX, ...SCROLL_BOXES].map((box) => [box, null]));
     frames.splice(1, 0, noBlock);
-    times.push(times.length * FRAME_MS);
-    const result = assessFrames(frames, STEP_COUNT, times);
+    const result = assessFrames(frames, STEP_COUNT);
     assert.equal(result.exitCode, 1);
     assert.match(result.summary, /in 12 of 12 cases/);
 });

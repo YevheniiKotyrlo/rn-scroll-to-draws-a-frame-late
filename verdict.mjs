@@ -48,7 +48,7 @@ export function findStepFrames(colourIndices, stepCount) {
  * frames: one object per recorded frame, mapping each box label to its block colour index or null.
  * Returns the exit code, a line per step and the summary line.
  */
-export function assessFrames(frames, stepCount, frameTimesMs) {
+export function assessFrames(frames, stepCount) {
     const boxes = [CONTROL_BOX, ...SCROLL_BOXES];
     const stepFrames = new Map(
         boxes.map((box) => [box, findStepFrames(frames.map((frame) => frame[box] ?? null), stepCount)]),
@@ -75,8 +75,7 @@ export function assessFrames(frames, stepCount, frameTimesMs) {
             if (lag >= 1) {
                 late.set(box, late.get(box) + 1);
             }
-            const ms = (frameTimesMs[stepFrames.get(box)[step]] - frameTimesMs[controlFrame]).toFixed(1);
-            parts.push(`"${box}" ${lag >= 0 ? '+' : ''}${lag} frame${Math.abs(lag) === 1 ? '' : 's'} (${ms} ms)`);
+            parts.push(`"${box}" ${lag >= 0 ? '+' : ''}${lag} frame${Math.abs(lag) === 1 ? '' : 's'}`);
         }
         lines.push(parts.join(', '));
     }

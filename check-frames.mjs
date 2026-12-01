@@ -85,7 +85,7 @@ function main() {
         frames.push(colours);
     }
 
-    const { exitCode, lines, summary } = assessFrames(frames, stepCount, frameTimesMs);
+    const { exitCode, lines, summary } = assessFrames(frames, stepCount);
     for (const line of lines) {
         console.log(line);
     }
